@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Ângulos do triângulo · Cheat sheet — Gabriel Saraiva</title>
+  <meta name="description" content="Uma prova ilustrada, em quatro etapas, de que os ângulos internos de um triângulo somam 180 graus.">
+  <link rel="stylesheet" href="/cheat-sheet/cheat-sheet.css">
+  <link rel="stylesheet" href="triangulo.css">
+</head>
+<body>
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+<header class="study-nav"><div><a class="brand" href="/">Gabriel Saraiva</a><nav aria-label="Navegação principal"><a href="/cheat-sheet/" aria-current="true">Cheat sheet</a><a href="/projects/">Projetos</a></nav></div></header>
+<main class="study-page triangle-proof" id="conteudo">
+  <nav class="breadcrumbs" aria-label="Você está em"><a href="/cheat-sheet/">Cheat sheet</a><span aria-hidden="true">/</span><a href="../">Matemática</a><span aria-hidden="true">/</span><span>Ângulos do triângulo</span></nav>
+  <header class="study-header"><p class="eyebrow">Geometria plana</p><h1>Por que os ângulos de um triângulo somam 180°?</h1>
+  <p class="intro">Em um triângulo no plano, uma reta paralela permite reunir as três medidas no mesmo vértice.</p></header>
+  <section class="proof-step"><div><h2>1. Identifique os três ângulos</h2><p>Chamamos o ângulo em A de <b class="alpha">α</b> (alfa), o de B de <b class="beta">β</b> (beta) e o de C de <b class="gamma">γ</b> (gama). Queremos descobrir quanto vale a soma dos três.</p></div><svg viewBox="0 0 470 270" role="img" aria-label="Triângulo ABC com alfa em A, beta em B e gama em C.">
+      <g class="alpha"><path d="M205 55 L235.82 84.99 A43 43 0 0 1 180.47 90.32 Z"/><text x="211.14" y="118.70">α</text></g><g class="beta"><path d="M80 235 L102.25 202.97 A39 39 0 0 1 119.00 235.00 Z"/><text x="133.17" y="207.19">β</text></g><g class="gamma"><path d="M390 235 L344.00 235.00 A46 46 0 0 1 357.03 202.92 Z"/><text x="327.93" y="209.78">γ</text></g>
+      <path class="edge" d="M205 55L80 235H390Z"/>
+
+
+      <text x="205" y="35">A</text><text x="69" y="254">B</text><text x="402" y="254">C</text>
+      </svg></section>
+  <section class="proof-step"><div><h2>2. Trace uma paralela e encontre β no topo</h2><p>Passe por A uma reta <b>DE paralela a BC</b>. Agora siga o lado <b>AB</b>. Os dois ângulos em azul ficam <b>entre as paralelas</b> e <b>em lados opostos de AB</b>. Eles são <b>alternos internos</b> e têm a mesma medida. Por isso, o ângulo entre AD e AB também mede <b class="beta">β</b>.</p></div><svg viewBox="0 0 470 270" role="img" aria-label="A reta DE passa por A e é paralela a BC. Beta aparece em B e à esquerda de A, em lados opostos do segmento AB destacado.">
+      <g class="beta"><path d="M205 55 L180.47 90.32 A43 43 0 0 1 162.00 55.00 Z"/><text x="148.29" y="84.66">β</text></g><g class="beta"><path d="M80 235 L102.25 202.97 A39 39 0 0 1 119.00 235.00 Z"/><text x="133.17" y="207.19">β</text></g>
+      <path class="edge" d="M205 55L80 235H390Z"/>
+      <path class="parallel" d="M25 55H445"/><path class="parallel arrows" d="M288 50l8 5-8 5m0 170 8 5-8 5"/><text x="35" y="35">D</text><text x="435" y="35">E</text>
+      <path class="transversal" d="M205 55L80 235"/>
+      <text x="205" y="35">A</text><text x="69" y="254">B</text><text x="402" y="254">C</text>
+      </svg></section>
+  <section class="proof-step"><div><h2>3. Encontre γ no topo</h2><p>Agora siga o lado <b>AC</b>. Os dois ângulos em verde ficam entre as paralelas e em lados opostos de AC. São alternos internos também. Por isso, o ângulo entre AC e AE mede <b class="gamma">γ</b>.</p></div><svg viewBox="0 0 470 270" role="img" aria-label="Gama aparece em C e à direita de A, em lados opostos do segmento AC destacado.">
+      <g class="gamma"><path d="M205 55 L248.00 55.00 A43 43 0 0 1 235.82 84.99 Z"/><text x="264.29" y="79.09">γ</text></g><g class="gamma"><path d="M390 235 L344.00 235.00 A46 46 0 0 1 357.03 202.92 Z"/><text x="327.93" y="209.78">γ</text></g>
+      <path class="edge" d="M205 55L80 235H390Z"/>
+      <path class="parallel" d="M25 55H445"/><path class="parallel arrows" d="M288 50l8 5-8 5m0 170 8 5-8 5"/><text x="35" y="35">D</text><text x="435" y="35">E</text>
+      <path class="transversal" d="M205 55L390 235"/>
+      <text x="205" y="35">A</text><text x="69" y="254">B</text><text x="402" y="254">C</text>
+      </svg></section>
+  <section class="proof-step"><div><h2>4. Some os três ângulos em A</h2><p>Leia da esquerda para a direita. Comece em <b>AD</b>, passe por <b>AB</b> e <b>AC</b> e termine em <b>AE</b>. Os três ângulos ficam lado a lado, sem sobreposição, e juntos formam um <b>ângulo raso</b>. Uma meia-volta mede <b>180°</b>.</p><div class="result" aria-label="alfa mais beta mais gama é igual a 180 graus"><span class="alpha">α</span> + <span class="beta">β</span> + <span class="gamma">γ</span> = 180°</div></div><svg viewBox="0 0 470 270" role="img" aria-label="Em A, beta, alfa e gama preenchem a meia-volta de AD até AE.">
+      <g class="gamma"><path d="M205 55 L248.00 55.00 A43 43 0 0 1 235.82 84.99 Z"/><text x="264.29" y="79.09">γ</text></g><g class="alpha"><path d="M205 55 L235.82 84.99 A43 43 0 0 1 180.47 90.32 Z"/><text x="211.14" y="118.70">α</text></g><g class="beta"><path d="M205 55 L180.47 90.32 A43 43 0 0 1 162.00 55.00 Z"/><text x="148.29" y="84.66">β</text></g>
+      <path class="edge" d="M205 55L80 235H390Z"/>
+      <path class="parallel" d="M25 55H445"/><path class="parallel arrows" d="M288 50l8 5-8 5m0 170 8 5-8 5"/><text x="35" y="35">D</text><text x="435" y="35">E</text>
+
+      <text x="205" y="35">A</text><text x="69" y="254">B</text><text x="402" y="254">C</text>
+      </svg></section>
+  <p class="reference-note">O argumento vale para qualquer triângulo no plano. A construção usa apenas uma reta paralela à base, traçada pelo vértice oposto.</p>
+  <footer class="study-footer"><a href="../">Voltar para Matemática</a><span>Cheat sheet · Geometria plana</span></footer>
+</main>
+</body>
+</html>

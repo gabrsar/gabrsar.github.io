@@ -1,0 +1,50 @@
+.triangle-proof .proof-step {
+  display: grid;
+  grid-template-columns: 1fr 1.17fr;
+  gap: 1.4rem;
+  align-items: center;
+  margin-block: 1rem;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.proof-step h2 { margin-bottom: .6rem; }
+.proof-step p, .triangle-proof .reference-note { margin-bottom: 0; }
+.proof-step svg {
+  display: block;
+  width: 100%;
+  background: #f2f4ed;
+  border-radius: 12px;
+}
+.proof-step svg text {
+  fill: var(--ink);
+  font-size: 22px;
+  font-weight: 800;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.proof-step svg .edge,
+.proof-step svg .parallel,
+.proof-step svg .transversal {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.proof-step svg .parallel { stroke: var(--muted); }
+.proof-step svg .transversal { stroke: #a04712; stroke-width: 4; }
+.proof-step .alpha { color: #702a99; --angle-fill: #ede0f7; }
+.proof-step .beta { color: #1453a3; --angle-fill: #dceafd; }
+.proof-step .gamma { color: #116545; --angle-fill: #d5f2e3; }
+.proof-step svg g path { fill: var(--angle-fill); stroke: currentColor; stroke-width: 1.8; }
+.proof-step svg g text { fill: currentColor; font-size: 25px; }
+.proof-step .result { margin-top: .65rem; font-size: 1.6rem; font-weight: 800; }
+@media (max-width: 700px) {
+  .triangle-proof .proof-step { grid-template-columns: 1fr; }
+}
+@media print {
+  .study-nav, .breadcrumbs, .study-footer { display: none; }
+  .triangle-proof .proof-step { break-inside: avoid; }
+}
