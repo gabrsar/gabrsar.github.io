@@ -127,6 +127,7 @@ if (page === "pomodoro") {
     end: 0,
     muted: false,
   });
+  const presets = [3, 5, 10, 30, 60];
   const persist = () => save("timer", state),
     minute = 60000;
   const remaining = () =>
@@ -137,8 +138,16 @@ if (page === "pomodoro") {
  <div id="dial" role="slider" tabindex="0" aria-label="Duration in minutes" aria-valuemin="1" aria-valuemax="180">
  <svg viewBox="0 0 120 120" aria-hidden="true"><g stroke-width=".48">${ticks(60, 54, (i) => (i % 5 ? 3 : 6))}</g>
  <circle class="track" r="58" cx="60" cy="60"/><circle id="progress" r="58" cx="60" cy="60" pathLength="1" transform="rotate(-90 60 60)"/>
- <circle id="hand" cx="60" cy="2" r="1.65"/></svg><output aria-live="off"></output></div>
- <section>${[3, 5, 10, 30, 60].map((n) => `<button aria-label="${n} minutes">${n}m</button>`).join("")}</section>
+ ${presets
+   .map(
+     (n) => `<g class="preset" transform="rotate(${n * 6} 60 60)">
+ <circle cx="60" cy="2" r="1.3"/>
+ <text x="60" y="17" transform="rotate(${-n * 6} 60 17)">${n}</text>
+ </g>`,
+   )
+   .join("")}
+ <circle id="hand" cx="60" cy="2" r="4"/></svg><output aria-live="off"></output></div>
+ <section>${presets.map((n) => `<button aria-label="${n} minutes">${n}m</button>`).join("")}</section>
  <footer>${button("reset", "Reset", "reset")}${button("start", "Start", "play")}${button("more", "Add one minute", "+1m")}</footer>`;
   const goal = $("#goal"),
     dial = $("#dial"),
