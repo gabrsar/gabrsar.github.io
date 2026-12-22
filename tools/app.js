@@ -127,7 +127,7 @@ if (page === "pomodoro") {
     state.end ? Math.max(0, state.end - Date.now()) : state.left;
   head.insertAdjacentHTML("beforeend", button("sound", "Mute", "audio"));
   main.innerHTML = `<nav><button>Focus</button><button>Break</button></nav>
- <input id="goal" aria-label="Objective" autocomplete="off" spellcheck="false" maxlength="80" placeholder="Add objective">
+ <textarea rows="1" id="goal" aria-label="Objective" autocomplete="off" spellcheck="false" maxlength="80" placeholder="Add objective"></textarea>
  <div id="dial" role="slider" tabindex="0" aria-label="Duration in minutes" aria-valuemin="1" aria-valuemax="180">
  <svg viewBox="0 0 120 120" aria-hidden="true"><g stroke-width=".48">${ticks(120, 54, (i) => (i % 10 ? (i % 2 ? 2 : 3.5) : 6))}</g>
  <circle class="track" r="58" cx="60" cy="60"/><circle id="progress" r="58" cx="60" cy="60" pathLength="1" transform="rotate(-90 60 60)"/>
@@ -139,7 +139,16 @@ if (page === "pomodoro") {
     start = $("#start"),
     sound = $("#sound");
   goal.value = read("objective", "");
-  goal.oninput = () => save("objective", goal.value);
+  function sizeGoal() {
+    goal.style.height = "auto";
+    goal.style.height = goal.scrollHeight + "px";
+  }
+  sizeGoal();
+  window.addEventListener("resize", sizeGoal);
+  goal.oninput = () => {
+    sizeGoal();
+    save("objective", goal.value);
+  };
   goal.onkeydown = (e) => {
     if (e.key === "Enter") goal.blur();
   };
@@ -412,7 +421,8 @@ if (page === "light") {
   awake(true);
 }
 if (page === "pills") {
-  main.innerHTML = `<div id="rows"></div><form><input placeholder="Pill name" aria-label="Pill name" autocomplete="off" spellcheck="false" maxlength="100" required>${button("add", "Add pill", "plus")}</form>`;
+  main.innerHTML = `<div id="rows"></div><form><input placeholder="Pill name" aria-label="Pill name" autocomplete="off" spellcheck="false" maxlength="100" required>${button("add", "Add pill", "plus")}</form><div id="history" role="group" aria-label="Daily records"></div>
+<dialog aria-labelledby="pillTitle pillDate"><button id="cancel" aria-label="Close">${icon("close")}</button><h2 id="pillTitle"></h2><p id="pillDate"></p><button data-choice="Taken">Taken</button><button data-choice="Not taken">Not taken</button><button data-choice="No entry">Clear</button></dialog>`;
   const form = $("form"),
     input = $("form input"),
     rows = $("#rows");
@@ -438,11 +448,104 @@ if (page === "pills") {
     ]);
     input.value = "";
   };
+  const historyGrid = $("#history"),
+    picker = $("dialog");
+  function historyFor(list) {
+    historyGrid.replaceChildren();
+    if (!list.length) return;
+    const now = new Date();
+    const dates = Array.from(
+      { length: 7 },
+      (_, i) =>
+        new Date(now.getFullYear(), now.getMonth(), now.getDate() + i - 3),
+    );
+    function cell(tag, cls) {
+      const el = document.createElement(tag);
+      el.className = cls;
+      historyGrid.append(el);
+      return el;
+    }
+    dates.forEach((date, i) => {
+      const el = cell("div", "date");
+      el.innerHTML =
+        (i === 3
+          ? "Today"
+          : date.toLocaleDateString("en", { weekday: "short" })) +
+        "<strong>" +
+        date.getDate() +
+        "</strong>";
+      if (i === 3) el.setAttribute("aria-current", "date");
+    });
+    for (const item of list) {
+      cell("div", "name").textContent = item.name;
+      dates.forEach((date, i) => {
+        const key = date.toDateString(),
+          value = item.log[key];
+        const status =
+          i > 3
+            ? "Upcoming"
+            : value === "no"
+              ? "Not taken"
+              : value
+                ? "Taken"
+                : "No entry";
+        const block = cell("button", "block");
+        block.dataset.status = status;
+        block.disabled = i > 3;
+        block.innerHTML =
+          status === "Taken"
+            ? icon("check")
+            : status === "Not taken"
+              ? icon("close")
+              : "";
+        block.title = item.name + " · " + key + " · " + status;
+        block.setAttribute("aria-label", block.title);
+        block.onclick = () => {
+          const opened = today;
+          picker.querySelector("h2").textContent = item.name;
+          picker.querySelector("p").textContent = key;
+          for (const option of picker.querySelectorAll("[data-choice]")) {
+            option.setAttribute(
+              "aria-pressed",
+              option.dataset.choice === status,
+            );
+            option.onclick = () => {
+              picker.close();
+              const records = items(),
+                record = records.find((x) => x.id === item.id);
+              if (!record || opened !== day() || record.log[key] !== value)
+                return render();
+              if (option.dataset.choice === "Taken")
+                record.log[key] =
+                  value && value !== "no"
+                    ? value
+                    : i === 3
+                      ? Date.now()
+                      : "yes";
+              else if (option.dataset.choice === "Not taken")
+                record.log[key] = "no";
+              else delete record.log[key];
+              store(records);
+              historyGrid
+                .querySelectorAll("button")
+                [list.indexOf(item) * 7 + i]?.focus();
+            };
+          }
+          picker.showModal();
+        };
+      });
+    }
+  }
+  picker.querySelector("#cancel").onclick = () => picker.close();
   function render() {
+    picker.close();
     today = day();
     rows.replaceChildren();
-    for (const item of items()) {
-      const time = item.log[today],
+    const list = items();
+    historyFor(list);
+    for (const item of list) {
+      const value = item.log[today],
+        time = value === "no" ? null : value,
         row = document.createElement("div");
       rows.append(row);
       row.className = "row";
@@ -457,7 +560,7 @@ if (page === "pills") {
       function modify(fn) {
         const list = items(),
           current = list.find((x) => x.id === item.id);
-        if (!current || today !== day() || current.log[today] !== time) {
+        if (!current || today !== day() || current.log[today] !== value) {
           active = null;
           return render();
         }
@@ -494,8 +597,8 @@ if (page === "pills") {
         edit.focus();
       } else {
         const mark = act(
-          time ? "Recorded" : "Record",
-          `<i>${time ? icon("check") : ""}</i><span></span><time></time>`,
+          time ? "Recorded" : value === "no" ? "Not taken. Record" : "Record",
+          `<i>${time ? icon("check") : value === "no" ? icon("close") : ""}</i><span></span><time></time>`,
           () => {
             if (time) {
               active = item.id;
@@ -506,7 +609,7 @@ if (page === "pills") {
         mark.className = "mark";
         mark.setAttribute("aria-pressed", !!time);
         mark.querySelector("span").textContent = item.name;
-        if (time)
+        if (typeof time === "number")
           mark.querySelector("time").textContent = new Date(time)
             .toTimeString()
             .slice(0, 5);

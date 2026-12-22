@@ -411,3 +411,122 @@ label:focus-within {
     top: max(6px, env(safe-area-inset-top));
   }
 }
+#goal {
+  font:
+    600 clamp(26px, min(5.8vw, 5dvh), 46px)/1.12 -apple-system,
+    BlinkMacSystemFont,
+    "Helvetica Neue",
+    Arial,
+    sans-serif;
+  letter-spacing: -0.045em;
+  background: none;
+  color: inherit;
+  border: none;
+  resize: none;
+  overflow: hidden;
+  padding: 3px 0;
+  margin: 0;
+  min-width: 0;
+}
+#goal::placeholder {
+  color: var(--muted);
+  font-weight: 450;
+}
+@media (min-width: 900px) and (min-height: 651px) {
+  .pomodoro main {
+    width: min(82vw, 800px);
+  }
+}
+@media (orientation: landscape) and (max-height: 650px) {
+  .pomodoro main {
+    grid-template-columns: auto minmax(240px, 42vw);
+  }
+}
+#history {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  column-gap: 4px;
+  margin-top: clamp(36px, 7vh, 72px);
+}
+#history:empty {
+  display: none;
+}
+.date {
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+.date strong {
+  display: block;
+  font-size: 18px;
+  margin-top: 5px;
+  font-weight: 500;
+}
+.date[aria-current] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.date[aria-current] strong {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-color: var(--accent);
+}
+.name {
+  grid-column: 1/-1;
+  margin: 22px 0 6px;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  font-weight: 500;
+}
+.block {
+  min-width: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--ink) 8%, var(--paper));
+}
+.block:disabled {
+  background: transparent;
+  border: 1px dashed var(--line);
+  cursor: default;
+}
+.block[data-status="Taken"] {
+  background: #28734f;
+  color: white;
+}
+.block[data-status="Not taken"] {
+  background: var(--muted);
+  color: var(--paper);
+}
+dialog {
+  color: inherit;
+  background: var(--paper);
+  border: none;
+  border-radius: 14px;
+  width: min(340px, 94vw);
+  padding: 26px;
+}
+dialog::backdrop {
+  background: #0005;
+}
+dialog h2 {
+  margin: 0 32px 0 0;
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+dialog p {
+  margin: 6px 0 18px;
+  color: var(--muted);
+}
+#cancel {
+  position: absolute;
+  right: 10px;
+  top: 14px;
+}
+[data-choice] {
+  display: flex;
+  width: 100%;
+  border-top: 1px solid var(--line);
+}
+[data-choice][aria-pressed="true"] {
+  font-weight: bold;
+}
