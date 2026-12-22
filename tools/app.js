@@ -27,6 +27,7 @@ function save(key, value) {
   }
 }
 const paths = {
+  back: "M20 12H4m7-7-7 7 7 7",
   wrench:
     "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.6 7.6l-7.7 7.7a2.12 2.12 0 0 1-3-3l7.7-7.7a6 6 0 0 1 7.6-7.6Z",
   target:
@@ -60,7 +61,7 @@ const ticks = (n, r, len) =>
 head.innerHTML =
   (page === "home"
     ? `<h1 aria-label="Tools">${icon("wrench")}</h1>`
-    : `<a href="../" aria-label="Tools">${icon("wrench")}</a>`) +
+    : `<a href="../" aria-label="Back to Tools">${icon("back")}</a>`) +
   (page === "light" ? "" : button("theme", "Switch theme", "theme"));
 if ($("#theme")) {
   body.classList.toggle("dark", read("dark", false));
@@ -134,7 +135,7 @@ if (page === "pomodoro") {
   main.innerHTML = `<nav><button data-mode="Focus" aria-label="Focus">${icon("target")}</button><button data-mode="Break" aria-label="Break">${icon("coffee")}</button></nav>
  <textarea rows="1" id="goal" aria-label="Objective" autocomplete="off" spellcheck="false" maxlength="80" placeholder="Add objective"></textarea>
  <div id="dial" role="slider" tabindex="0" aria-label="Duration in minutes" aria-valuemin="1" aria-valuemax="180">
- <svg viewBox="0 0 120 120" aria-hidden="true"><g stroke-width=".48">${ticks(120, 54, (i) => (i % 10 ? (i % 2 ? 2 : 3.5) : 6))}</g>
+ <svg viewBox="0 0 120 120" aria-hidden="true"><g stroke-width=".48">${ticks(60, 54, (i) => (i % 5 ? 3 : 6))}</g>
  <circle class="track" r="58" cx="60" cy="60"/><circle id="progress" r="58" cx="60" cy="60" pathLength="1" transform="rotate(-90 60 60)"/>
  <circle id="hand" cx="60" cy="2" r="1.65"/></svg><output aria-live="off"></output></div>
  <section>${[3, 5, 10, 30, 60].map((n) => `<button aria-label="${n} minutes">${n}m</button>`).join("")}</section>
