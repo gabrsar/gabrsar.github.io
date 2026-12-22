@@ -27,7 +27,9 @@ function save(key, value) {
   }
 }
 const paths = {
-  grid: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+  wrench: "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.6 7.6l-7.7 7.7a2.12 2.12 0 0 1-3-3l7.7-7.7a6 6 0 0 1 7.6-7.6Z",
+  target: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M18 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0 M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
+  coffee: "M3 8h14v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5Z M17 9h2a3 3 0 0 1 0 6h-2 M6 2v3m4-3v3m4-3v3",
   theme: "M21 12a9 9 0 1 0-18 0 9 9 0 1 0 18 0M12 3a9 9 0 0 0 0 18Z",
   play: "M6 4L20 12 6 20Z",
   pause: "M6 4h4v16H6zM14 4h4v16h-4z",
@@ -42,7 +44,7 @@ const paths = {
   drop: "M15 4l5 5M12 7l5 5M13 9L4 18v3h3l9-9M14 6l3-3a3 3 0 0 1 4 4l-3 3",
 };
 const icon = (k) =>
-  `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[k]}" fill="${["grid", "play", "pause"].includes(k) ? "currentColor" : "none"}"/>${k === "theme" ? '<path fill="currentColor" d="M12 3a9 9 0 0 0 0 18Z"/>' : ""}</svg>`;
+  `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[k]}" fill="${["play", "pause"].includes(k) ? "currentColor" : "none"}"/>${k === "theme" ? '<path fill="currentColor" d="M12 3a9 9 0 0 0 0 18Z"/>' : ""}</svg>`;
 const button = (id, name, k) =>
   `<button id="${id}" aria-label="${name}" title="${name}">${paths[k] ? icon(k) : k}</button>`;
 const repeat = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("");
@@ -54,8 +56,8 @@ const ticks = (n, r, len) =>
   );
 head.innerHTML =
   (page === "home"
-    ? `<h1>${icon("grid")}Tools</h1>`
-    : `<a href="../">${icon("grid")}Tools</a>`) +
+    ? `<h1 aria-label="Tools">${icon("wrench")}</h1>`
+    : `<a href="../" aria-label="Tools">${icon("wrench")}</a>`) +
   (page === "light" ? "" : button("theme", "Switch theme", "theme"));
 if ($("#theme")) {
   body.classList.toggle("dark", read("dark", false));
@@ -108,7 +110,7 @@ if (page === "home") {
   main.innerHTML = tools
     .map(
       ([url, name, art]) =>
-        `<a href="${url}/"><svg aria-hidden="true" viewBox="0 0 120 120">${art}</svg>${name}</a>`,
+        `<a href="${url}/" aria-label="${name}"><svg aria-hidden="true" viewBox="0 0 120 120">${art}</svg></a>`,
     )
     .join("");
 }
@@ -126,7 +128,7 @@ if (page === "pomodoro") {
   const remaining = () =>
     state.end ? Math.max(0, state.end - Date.now()) : state.left;
   head.insertAdjacentHTML("beforeend", button("sound", "Mute", "audio"));
-  main.innerHTML = `<nav><button>Focus</button><button>Break</button></nav>
+  main.innerHTML = `<nav><button data-mode="Focus" aria-label="Focus">${icon("target")}</button><button data-mode="Break" aria-label="Break">${icon("coffee")}</button></nav>
  <textarea rows="1" id="goal" aria-label="Objective" autocomplete="off" spellcheck="false" maxlength="80" placeholder="Add objective"></textarea>
  <div id="dial" role="slider" tabindex="0" aria-label="Duration in minutes" aria-valuemin="1" aria-valuemax="180">
  <svg viewBox="0 0 120 120" aria-hidden="true"><g stroke-width=".48">${ticks(120, 54, (i) => (i % 10 ? (i % 2 ? 2 : 3.5) : 6))}</g>
@@ -232,7 +234,7 @@ if (page === "pomodoro") {
     for (const b of main.querySelectorAll("nav button,section button"))
       b.setAttribute(
         "aria-pressed",
-        b.textContent === state.mode ||
+        b.dataset.mode === state.mode ||
           parseInt(b.textContent) === state[state.mode],
       );
     dial.setAttribute("aria-valuenow", state.total || state[state.mode]);
@@ -273,7 +275,7 @@ if (page === "pomodoro") {
     }
   }
   for (const b of main.querySelectorAll("nav button"))
-    b.onclick = () => mode(b.textContent);
+    b.onclick = () => mode(b.dataset.mode);
   for (const b of main.querySelectorAll("section button"))
     b.onclick = () => reset(parseInt(b.textContent));
   start.onclick = () => {
