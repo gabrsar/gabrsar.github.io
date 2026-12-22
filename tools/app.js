@@ -1,0 +1,536 @@
+const $ = (s) => document.querySelector(s),
+  body = document.body,
+  page = body.className,
+  main = $("main"),
+  head = $("header");
+if ("serviceWorker" in navigator)
+  navigator.serviceWorker.register("/tools/sw.js").catch(() => {});
+const memory = new Map();
+function read(key, def) {
+  try {
+    return (
+      JSON.parse(memory.get(key) ?? localStorage.getItem("gs.tools." + key)) ??
+      def
+    );
+  } catch {
+    return def;
+  }
+}
+function save(key, value) {
+  const raw = JSON.stringify(value);
+  try {
+    localStorage.setItem("gs.tools." + key, raw);
+    memory.delete(key);
+  } catch {
+    memory.set(key, raw);
+    $("aside").textContent = "Storage unavailable. Changes are temporary.";
+  }
+}
+const paths = {
+  grid: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+  theme: "M21 12a9 9 0 1 0-18 0 9 9 0 1 0 18 0M12 3a9 9 0 0 0 0 18Z",
+  play: "M6 4L20 12 6 20Z",
+  pause: "M6 4h4v16H6zM14 4h4v16h-4z",
+  reset: "M4 4v6h6M4 10a8.4 8.4 0 1 1 .8 6",
+  audio: "M3 9h4l5-4v14l-5-4H3z M16 8q4 4 0 8 M19 5q7 7 0 14",
+  mute: "M3 9h4l5-4v14l-5-4H3z M16 10l5 5m0-5-5 5",
+  full: "M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5",
+  plus: "M4 12h16M12 4v16",
+  check: "M4 12l5 5L20 6",
+  close: "M6 6l12 12M18 6 6 18",
+  edit: "M4 16L16 4l4 4L8 20l-5 1zM13 7l4 4",
+  drop: "M15 4l5 5M12 7l5 5M13 9L4 18v3h3l9-9M14 6l3-3a3 3 0 0 1 4 4l-3 3",
+};
+const icon = (k) =>
+  `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[k]}" fill="${["grid", "play", "pause"].includes(k) ? "currentColor" : "none"}"/>${k === "theme" ? '<path fill="currentColor" d="M12 3a9 9 0 0 0 0 18Z"/>' : ""}</svg>`;
+const button = (id, name, k) =>
+  `<button id="${id}" aria-label="${name}" title="${name}">${paths[k] ? icon(k) : k}</button>`;
+const repeat = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("");
+const ticks = (n, r, len) =>
+  repeat(
+    n,
+    (i) =>
+      `<path transform="rotate(${(360 * i) / n} 60 60)" d="M60 ${60 - r}v${len(i)}"/>`,
+  );
+head.innerHTML =
+  (page === "home"
+    ? `<h1>${icon("grid")}Tools</h1>`
+    : `<a href="../">${icon("grid")}Tools</a>`) +
+  (page === "light" ? "" : button("theme", "Switch theme", "theme"));
+if ($("#theme")) {
+  body.classList.toggle("dark", read("dark", false));
+  $("#theme").onclick = () => save("dark", body.classList.toggle("dark"));
+}
+let lock,
+  needed = false,
+  pending = false;
+async function awake(on) {
+  needed = on;
+  if (!on || document.hidden) {
+    lock?.release().catch(() => {});
+    lock = null;
+    return;
+  }
+  if (lock || pending || !navigator.wakeLock) return;
+  pending = true;
+  try {
+    const token = await navigator.wakeLock.request("screen");
+    lock = token;
+    token.onrelease = () => {
+      if (lock === token) lock = null;
+    };
+    if (!needed || document.hidden) awake(needed);
+  } catch {
+  } finally {
+    pending = false;
+  }
+}
+document.addEventListener("visibilitychange", () => awake(needed));
+addEventListener("pageshow", () => awake(needed));
+if (page === "home") {
+  const tools = [
+    [
+      "pomodoro",
+      "Timer",
+      `<circle cx="60" cy="60" r="47"/><g stroke-width="1.8">${ticks(40, 40, (i) => (i % 5 ? 4 : 9))}</g><path stroke="var(--accent)" stroke-width="4" d="M60 60l17-20"/><circle cx="60" cy="60" r="5" fill="currentColor"/>`,
+    ],
+    [
+      "light",
+      "Light",
+      `<circle cx="60" cy="60" r="27"/>${ticks(12, 48, () => 11)}`,
+    ],
+    [
+      "pills",
+      "Pills",
+      `<g transform="rotate(42 60 60)"><rect x="36" y="10" width="48" height="100" rx="24"/><path d="M36 60h48"/><path stroke-width="2" d="M44 39v-4q0-10 9-14"/></g>`,
+    ],
+  ];
+  main.innerHTML = tools
+    .map(
+      ([url, name, art]) =>
+        `<a href="${url}/"><svg aria-hidden="true" viewBox="0 0 120 120">${art}</svg>${name}</a>`,
+    )
+    .join("");
+}
+if (page === "pomodoro") {
+  const state = read("timer", {
+    mode: "Focus",
+    Focus: 30,
+    Break: 5,
+    left: 1800000,
+    end: 0,
+    muted: false,
+  });
+  const persist = () => save("timer", state),
+    minute = 60000;
+  const remaining = () =>
+    state.end ? Math.max(0, state.end - Date.now()) : state.left;
+  head.insertAdjacentHTML("beforeend", button("sound", "Mute", "audio"));
+  main.innerHTML = `<nav><button>Focus</button><button>Break</button></nav>
+ <input id="goal" aria-label="Objective" autocomplete="off" spellcheck="false" maxlength="80" placeholder="Add objective">
+ <div id="dial" role="slider" tabindex="0" aria-label="Duration in minutes" aria-valuemin="1" aria-valuemax="180">
+ <svg viewBox="0 0 120 120" aria-hidden="true"><g stroke-width=".48">${ticks(120, 54, (i) => (i % 10 ? (i % 2 ? 2 : 3.5) : 6))}</g>
+ <circle class="track" r="58" cx="60" cy="60"/><circle id="progress" r="58" cx="60" cy="60" pathLength="1" transform="rotate(-90 60 60)"/>
+ <circle id="hand" cx="60" cy="2" r="1.65"/></svg><output aria-live="off"></output></div>
+ <section>${[3, 5, 10, 30, 60].map((n) => `<button aria-label="${n} minutes">${n}m</button>`).join("")}</section>
+ <footer>${button("reset", "Reset", "reset")}${button("start", "Start", "play")}${button("more", "Add one minute", "+1m")}</footer>`;
+  const goal = $("#goal"),
+    dial = $("#dial"),
+    start = $("#start"),
+    sound = $("#sound");
+  goal.value = read("objective", "");
+  goal.oninput = () => save("objective", goal.value);
+  goal.onkeydown = (e) => {
+    if (e.key === "Enter") goal.blur();
+  };
+  let audio;
+  function enableAudio() {
+    try {
+      audio ??= new AudioContext();
+      audio.resume().catch(() => {});
+    } catch {}
+  }
+  document.addEventListener("pointerdown", enableAudio, { once: true });
+  function ring() {
+    if (state.muted || !audio) return;
+    for (const [delay, hz] of [
+      [0, 659],
+      [0.23, 988],
+    ]) {
+      const o = audio.createOscillator(),
+        g = audio.createGain(),
+        t = audio.currentTime + delay;
+      o.frequency.value = hz;
+      o.connect(g).connect(audio.destination);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.09, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+      o.start(t);
+      o.stop(t + 1.65);
+    }
+  }
+  function draw() {
+    const ms = remaining(),
+      s = Math.ceil(ms / 1000);
+    if (!ms && state.end) {
+      state.end = state.left = 0;
+      persist();
+      ring();
+      controls();
+    }
+    const time = [Math.floor(s / 60), s % 60]
+      .map((x) => String(x).padStart(2, "0"))
+      .join(":");
+    if ($("output").textContent !== time) {
+      $("output").textContent = time;
+      document.title = time + " · " + state.mode;
+    }
+    $("#progress").style.strokeDasharray =
+      ms / ((state.total || state[state.mode]) * minute) + " 1";
+    $("#hand").setAttribute("transform", `rotate(${(ms / minute) * 6} 60 60)`);
+  }
+  function controls() {
+    const running = !!state.end;
+    awake(running);
+    start.innerHTML = icon(running ? "pause" : "play");
+    start.title = running
+      ? "Pause"
+      : state.left && state.left < state[state.mode] * minute
+        ? "Resume"
+        : "Start";
+    start.setAttribute("aria-label", start.title);
+    sound.innerHTML = icon(state.muted ? "mute" : "audio");
+    sound.title = state.muted ? "Unmute" : "Mute";
+    sound.setAttribute("aria-label", sound.title);
+    for (const b of main.querySelectorAll("nav button,section button"))
+      b.setAttribute(
+        "aria-pressed",
+        b.textContent === state.mode ||
+          parseInt(b.textContent) === state[state.mode],
+      );
+    dial.setAttribute("aria-valuenow", state.total || state[state.mode]);
+  }
+  function update() {
+    persist();
+    controls();
+    draw();
+  }
+  function reset(n = state[state.mode]) {
+    state.total = state[state.mode] = n;
+    state.left = n * minute;
+    state.end = 0;
+    update();
+  }
+  function change(delta, extra = false) {
+    const old = state.total || state[state.mode],
+      left = remaining();
+    if (!left) {
+      if (!extra) return reset(Math.min(180, Math.max(1, old + delta)));
+      state.left = minute;
+      state.total = 1;
+      return update();
+    }
+    const step = Math.max(1 - old, Math.min(180 - old, delta));
+    if (!step) return;
+    state.total = old + step;
+    if (!extra) state[state.mode] = state.total;
+    if (state.end) state.end += Math.max(1000 - left, step * minute);
+    else state.left = Math.max(1000, left + step * minute);
+    update();
+  }
+  function mode(name) {
+    if (name !== state.mode) {
+      state.mode = name;
+      reset();
+    }
+  }
+  for (const b of main.querySelectorAll("nav button"))
+    b.onclick = () => mode(b.textContent);
+  for (const b of main.querySelectorAll("section button"))
+    b.onclick = () => reset(parseInt(b.textContent));
+  start.onclick = () => {
+    enableAudio();
+    if (state.end) {
+      state.left = remaining();
+      state.end = 0;
+    } else {
+      if (!state.left) state.total = state[state.mode];
+      state.end = Date.now() + (state.left || state[state.mode] * minute);
+    }
+    update();
+  };
+  sound.onclick = () => {
+    state.muted = !state.muted;
+    update();
+  };
+  $("#reset").onclick = () => reset();
+  $("#more").onclick = () => change(1, true);
+  let last,
+    carry = 0,
+    wheel = 0,
+    timeout;
+  function angle(e) {
+    const r = dial.getBoundingClientRect();
+    return Math.atan2(
+      e.clientY - r.top - r.height / 2,
+      e.clientX - r.left - r.width / 2,
+    );
+  }
+  dial.onpointerdown = (e) => {
+    if (!e.isPrimary || e.button) return;
+    dial.setPointerCapture(e.pointerId);
+    last = angle(e);
+    carry = 0;
+  };
+  dial.onpointermove = (e) => {
+    if (!dial.hasPointerCapture(e.pointerId)) return;
+    const a = angle(e),
+      d = a - last;
+    last = a;
+    carry += (Math.atan2(Math.sin(d), Math.cos(d)) * 30) / Math.PI;
+    const n = Math.round(carry);
+    if (n) {
+      carry -= n;
+      change(n);
+    }
+  };
+  dial.onwheel = (e) => {
+    if (e.ctrlKey) return;
+    e.preventDefault();
+    wheel -= e.deltaY * (e.deltaMode ? 16 : 1);
+    const n = Math.trunc(wheel / 45);
+    if (n) {
+      change(n);
+      wheel -= n * 45;
+    }
+    clearTimeout(timeout);
+    timeout = setTimeout(() => (wheel = 0), 160);
+  };
+  dial.onkeydown = (e) => {
+    if (e.key.startsWith("Arrow")) {
+      e.preventDefault();
+      change(["ArrowRight", "ArrowUp"].includes(e.key) ? 1 : -1);
+    }
+  };
+  document.addEventListener("keydown", (e) => {
+    if (e.target === goal || e.ctrlKey || e.altKey || e.metaKey || e.repeat)
+      return;
+    const action = {
+      " ": () => start.click(),
+      r: () => reset(),
+      "+": () => change(1, true),
+      f: () => mode("Focus"),
+      b: () => mode("Break"),
+    }[e.key.toLowerCase()];
+    if (action) {
+      e.preventDefault();
+      action();
+    }
+  });
+  controls();
+  draw();
+  setInterval(() => {
+    if (state.end) draw();
+  }, 150);
+  document.addEventListener("visibilitychange", draw);
+  addEventListener("storage", (e) => {
+    if (e.key === "gs.tools.timer") {
+      Object.assign(state, read("timer", {}));
+      controls();
+      draw();
+    }
+  });
+}
+if (page === "light") {
+  const light = read("light", { color: "#ffffff", intensity: 100 });
+  const root = document.documentElement;
+  if (root.requestFullscreen || root.webkitRequestFullscreen) {
+    head.insertAdjacentHTML("beforeend", button("full", "Fullscreen", "full"));
+    $("#full").onclick = async () => {
+      try {
+        if (document.fullscreenElement || document.webkitFullscreenElement)
+          await (document.exitFullscreen || document.webkitExitFullscreen).call(
+            document,
+          );
+        else
+          await (root.requestFullscreen || root.webkitRequestFullscreen).call(
+            root,
+          );
+      } catch {}
+    };
+  }
+  main.innerHTML = `<section>${["#ffffff", "#ffe4bd", "#dcebff"].map((c, i) => `<button aria-label="${["White", "Warm", "Cool"][i]}" data-color="${c}" style="--swatch:${c}"></button>`).join("")}
+ <label>${icon("drop")}<input type="color" aria-label="Custom color"></label></section>
+ <input type="range" aria-label="Intensity" min="0" max="100">`;
+  const color = $("[type=color]"),
+    range = $("[type=range]");
+  function paint() {
+    const rgb = light.color
+      .slice(1)
+      .match(/../g)
+      .map((h) => Math.round((parseInt(h, 16) * light.intensity) / 100));
+    body.style.background = "rgb(" + rgb + ")";
+    const y = rgb.reduce(
+      (v, x, i) =>
+        v +
+        [0.2126, 0.7152, 0.0722][i] * Math.pow((x / 255 + 0.055) / 1.055, 2.4),
+      0,
+    );
+    body.classList.toggle("dark", y < 0.18);
+    color.value = light.color;
+    range.value = light.intensity;
+    for (const b of main.querySelectorAll("button"))
+      b.setAttribute("aria-pressed", b.dataset.color === light.color);
+  }
+  function set(c, v) {
+    light.color = c;
+    light.intensity = v;
+    paint();
+    save("light", light);
+  }
+  color.oninput = () => set(color.value, light.intensity);
+  range.oninput = () => set(light.color, Number(range.value));
+  for (const b of main.querySelectorAll("button"))
+    b.onclick = () => set(b.dataset.color, light.intensity);
+  let timeout;
+  function show() {
+    body.classList.remove("hidden");
+    clearTimeout(timeout);
+    timeout = setTimeout(() => body.classList.add("hidden"), 2000);
+  }
+  for (const event of [
+    "pointermove",
+    "pointerdown",
+    "pointerup",
+    "keydown",
+    "focusin",
+    "fullscreenchange",
+  ])
+    document.addEventListener(event, show);
+  paint();
+  show();
+  awake(true);
+}
+if (page === "pills") {
+  main.innerHTML = `<div id="rows"></div><form><input placeholder="Pill name" aria-label="Pill name" autocomplete="off" spellcheck="false" maxlength="100" required>${button("add", "Add pill", "plus")}</form>`;
+  const form = $("form"),
+    input = $("form input"),
+    rows = $("#rows");
+  const day = () => new Date().toDateString();
+  let today = day(),
+    active = null;
+  const items = () => read("pills", []);
+  const store = (list) => {
+    save("pills", list);
+    active = null;
+    render();
+  };
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    if (!input.value.trim()) return;
+    store([
+      ...items(),
+      {
+        id: crypto.randomUUID?.() || Date.now() + Math.random(),
+        name: input.value.trim(),
+        log: {},
+      },
+    ]);
+    input.value = "";
+  };
+  function render() {
+    today = day();
+    rows.replaceChildren();
+    for (const item of items()) {
+      const time = item.log[today],
+        row = document.createElement("div");
+      rows.append(row);
+      row.className = "row";
+      function act(label, html, fn) {
+        const b = document.createElement("button");
+        b.setAttribute("aria-label", label + " " + item.name);
+        b.innerHTML = html;
+        b.onclick = fn;
+        row.append(b);
+        return b;
+      }
+      function modify(fn) {
+        const list = items(),
+          current = list.find((x) => x.id === item.id);
+        if (!current || today !== day() || current.log[today] !== time) {
+          active = null;
+          return render();
+        }
+        fn(current);
+        store(list);
+      }
+      if (active === item.id) {
+        const edit = document.createElement("input");
+        edit.value = item.name;
+        edit.maxLength = 100;
+        edit.autocomplete = "off";
+        edit.spellcheck = false;
+        edit.setAttribute("aria-label", "Rename pill");
+        row.append(edit);
+        function done() {
+          modify((x) => (x.name = edit.value.trim() || item.name));
+        }
+        edit.onkeydown = (e) => {
+          if (e.key === "Enter") done();
+          if (e.key === "Escape") {
+            active = null;
+            render();
+          }
+        };
+        if (time)
+          act("Undo check-in for", "Undo", () =>
+            modify((x) => delete x.log[today]),
+          );
+        act("Remove", "Remove", () => {
+          if (confirm("Remove " + item.name + "?"))
+            store(items().filter((x) => x.id !== item.id));
+        });
+        act("Save", icon("check"), done);
+        edit.focus();
+      } else {
+        const mark = act(
+          time ? "Recorded" : "Record",
+          `<i>${time ? icon("check") : ""}</i><span></span><time></time>`,
+          () => {
+            if (time) {
+              active = item.id;
+              render();
+            } else modify((x) => (x.log[today] = Date.now()));
+          },
+        );
+        mark.className = "mark";
+        mark.setAttribute("aria-pressed", !!time);
+        mark.querySelector("span").textContent = item.name;
+        if (time)
+          mark.querySelector("time").textContent = new Date(time)
+            .toTimeString()
+            .slice(0, 5);
+        act("Edit", icon("edit"), () => {
+          active = item.id;
+          render();
+        });
+      }
+    }
+  }
+  function rollover() {
+    if (today !== day()) {
+      active = null;
+      render();
+    }
+  }
+  setInterval(rollover, 1000);
+  document.addEventListener("visibilitychange", rollover);
+  addEventListener("pageshow", render);
+  addEventListener("storage", (e) => {
+    if (e.key === "gs.tools.pills" || !e.key) {
+      active = null;
+      render();
+    }
+  });
+  render();
+}
