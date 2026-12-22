@@ -27,9 +27,12 @@ function save(key, value) {
   }
 }
 const paths = {
-  wrench: "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.6 7.6l-7.7 7.7a2.12 2.12 0 0 1-3-3l7.7-7.7a6 6 0 0 1 7.6-7.6Z",
-  target: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M18 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0 M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
-  coffee: "M3 8h14v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5Z M17 9h2a3 3 0 0 1 0 6h-2 M6 2v3m4-3v3m4-3v3",
+  wrench:
+    "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.6 7.6l-7.7 7.7a2.12 2.12 0 0 1-3-3l7.7-7.7a6 6 0 0 1 7.6-7.6Z",
+  target:
+    "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M18 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0 M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
+  coffee:
+    "M3 8h14v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5Z M17 9h2a3 3 0 0 1 0 6h-2 M6 2v3m4-3v3m4-3v3",
   theme: "M21 12a9 9 0 1 0-18 0 9 9 0 1 0 18 0M12 3a9 9 0 0 0 0 18Z",
   play: "M6 4L20 12 6 20Z",
   pause: "M6 4h4v16H6zM14 4h4v16h-4z",
@@ -425,21 +428,58 @@ if (page === "light") {
   range.oninput = () => set(light.color, Number(range.value));
   for (const b of main.querySelectorAll("button"))
     b.onclick = () => set(b.dataset.color, light.intensity);
-  let timeout;
+  let timeout, lastX, lastY;
   function show() {
-    body.classList.remove("hidden");
+    root.classList.remove("light-idle");
     clearTimeout(timeout);
-    timeout = setTimeout(() => body.classList.add("hidden"), 2000);
+    timeout = setTimeout(() => root.classList.add("light-idle"), 2000);
   }
+  // Hiding a control can move the pointer target without moving the mouse.
+  document.addEventListener("pointermove", (event) => {
+    if (event.clientX === lastX && event.clientY === lastY) return;
+    lastX = event.clientX;
+    lastY = event.clientY;
+    show();
+  });
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (
+        root.classList.contains("light-idle") &&
+        [
+          "Enter",
+          " ",
+          "ArrowUp",
+          "ArrowDown",
+          "ArrowLeft",
+          "ArrowRight",
+          "Home",
+          "End",
+        ].includes(event.key)
+      ) {
+        event.preventDefault();
+      }
+      show();
+    },
+    true,
+  );
   for (const event of [
-    "pointermove",
     "pointerdown",
     "pointerup",
-    "keydown",
+    "wheel",
     "focusin",
     "fullscreenchange",
+    "webkitfullscreenchange",
+    "input",
   ])
-    document.addEventListener(event, show);
+    document.addEventListener(event, show, { capture: true, passive: true });
+  window.addEventListener("pageshow", show);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) show();
+  });
+  // Keep native tooltips from lingering above the solid color.
+  for (const control of head.querySelectorAll("[title]"))
+    control.removeAttribute("title");
   paint();
   show();
   awake(true);

@@ -337,15 +337,22 @@ label:focus-within {
   height: 44px;
   cursor: pointer;
 }
-.light :is(header, main) {
-  transition: opacity 0.18s;
+.light {
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
 }
-.hidden {
-  cursor: none;
+.light > * {
+  transition: opacity 0.15s;
 }
-.hidden :is(header, main) {
-  opacity: 0;
+.light-idle,
+.light-idle * {
+  cursor: none !important;
+}
+.light-idle .light > * {
+  visibility: hidden;
   pointer-events: none;
+  opacity: 0;
 }
 @media (orientation: landscape) and (max-height: 650px) {
   .pomodoro {
