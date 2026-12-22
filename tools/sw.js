@@ -1,4 +1,4 @@
-const version = "gs-tools-2";
+const version = "gs-tools-3";
 self.oninstall = (e) =>
   e.waitUntil(
     caches

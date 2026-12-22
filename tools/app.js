@@ -138,16 +138,34 @@ if (page === "pomodoro") {
     dial = $("#dial"),
     start = $("#start"),
     sound = $("#sound");
-  goal.value = read("objective", "");
+  const field = () => (state.mode === "Break" ? "reward" : "objective");
+  function showField() {
+    const label = state.mode === "Break" ? "Reward" : "Objective";
+    goal.placeholder = label;
+    goal.setAttribute("aria-label", label);
+    goal.value = read(field(), "");
+    sizeGoal();
+  }
   function sizeGoal() {
     goal.style.height = "auto";
     goal.style.height = goal.scrollHeight + "px";
+    const styles = getComputedStyle(body);
+    const room =
+      innerHeight -
+      parseFloat(styles.paddingTop) -
+      parseFloat(styles.paddingBottom) -
+      4 * parseFloat(getComputedStyle(main).rowGap) -
+      ["nav", "#goal", "section", "footer"].reduce(
+        (sum, selector) => sum + $(selector).offsetHeight,
+        0,
+      );
+    dial.style.setProperty("--room", Math.max(184, Math.floor(room)) + "px");
   }
-  sizeGoal();
+  showField();
   window.addEventListener("resize", sizeGoal);
   goal.oninput = () => {
     sizeGoal();
-    save("objective", goal.value);
+    save(field(), goal.value);
   };
   goal.onkeydown = (e) => {
     if (e.key === "Enter") goal.blur();
@@ -250,6 +268,7 @@ if (page === "pomodoro") {
   function mode(name) {
     if (name !== state.mode) {
       state.mode = name;
+      showField();
       reset();
     }
   }
@@ -343,8 +362,11 @@ if (page === "pomodoro") {
   }, 150);
   document.addEventListener("visibilitychange", draw);
   addEventListener("storage", (e) => {
+    if (e.key === "gs.tools." + field()) showField();
     if (e.key === "gs.tools.timer") {
+      const previousMode = state.mode;
       Object.assign(state, read("timer", {}));
+      if (state.mode !== previousMode) showField();
       controls();
       draw();
     }
