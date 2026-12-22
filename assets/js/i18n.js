@@ -4,6 +4,10 @@
 
   const translations = {
     PT_BR: {
+      "project.tools.label": "Dia a dia",
+      "project.tools.text": "Um timer para focar, uma luz de tela cheia e um registro diário de medicamentos. Tudo fica no seu navegador.",
+      "project.putsputs.label": "Música + imagem",
+      "project.putsputs.text": "Escolha um visual e veja como ele reage ao som do computador, do microfone ou de um arquivo de áudio.",
       "project.avs.label": "Som + código",
       "project.avs.title": "AVS Lab",
       "project.avs.text": "Sua música virando paisagens, fractais e padrões. Explore os presets ou escreva o seu, direto no navegador.",
@@ -160,6 +164,10 @@
         "Replacement part para Molinete da Shimano",
     },
     EN_US: {
+      "project.tools.label": "Everyday tools",
+      "project.tools.text": "A focus timer, a full-screen light and a daily medication log. Everything stays in your browser.",
+      "project.putsputs.label": "Music + visuals",
+      "project.putsputs.text": "Pick a visual and watch it react to audio from your computer, microphone or a file.",
       "project.avs.label": "Sound + code",
       "project.avs.title": "AVS Lab",
       "project.avs.text": "Your music becomes landscapes, fractals and patterns. Explore the presets or write your own, right in your browser.",

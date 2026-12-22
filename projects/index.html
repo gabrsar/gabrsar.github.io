@@ -150,7 +150,7 @@
 
       .project-list {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(max(260px, 30%), 1fr));
         gap: 14px;
       }
 
@@ -333,6 +333,38 @@
 
     <main>
       <div class="project-list">
+        <a
+          class="project"
+          href="../tools/"
+          style="--accent: #ed5721"
+        >
+          <div>
+            <div class="project-meta">
+              <span class="project-label" data-i18n="project.tools.label">Dia a dia</span>
+              <span class="project-icon" aria-hidden="true">timer</span>
+            </div>
+            <h2>Tools</h2>
+            <p data-i18n="project.tools.text">Um timer para focar, uma luz de tela cheia e um registro diário de medicamentos. Tudo fica no seu navegador.</p>
+          </div>
+          <span class="arrow" aria-hidden="true">›</span>
+        </a>
+        <a
+          class="project"
+          href="https://putsputs.com/"
+          style="--accent: #7652c5"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <div>
+            <div class="project-meta">
+              <span class="project-label" data-i18n="project.putsputs.label">Música + imagem</span>
+              <span class="project-icon" aria-hidden="true">music_note</span>
+            </div>
+            <h2>putsputs</h2>
+            <p data-i18n="project.putsputs.text">Escolha um visual e veja como ele reage ao som do computador, do microfone ou de um arquivo de áudio.</p>
+          </div>
+          <span class="arrow" aria-hidden="true">›</span>
+        </a>
         <a class="project" href="../avs/" style="--accent: #668849">
           <div><div class="project-meta"><span class="project-label" data-i18n="project.avs.label">Som + código</span><span class="project-icon" aria-hidden="true">graphic_eq</span></div>
           <h2 data-i18n="project.avs.title">AVS Lab</h2><p data-i18n="project.avs.text">Sua música virando paisagens, fractais e padrões. Explore os presets ou escreva o seu, direto no navegador.</p></div>
